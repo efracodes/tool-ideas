@@ -87,7 +87,7 @@ test('two tabs see the same ideas, and the second survives closing the first', a
   await expect(item(second, 'Desde la primera')).toBeVisible()
   await add(second, 'Desde la segunda')
   await expect(item(page, 'Desde la segunda')).toBeVisible()
-  await page.close()
+  await page.close() // the next change has to survive the handover
   await add(second, 'Después de cerrar')
   await second.getByLabel('Notas').pressSequentially('sigue guardando')
   await expect(item(second, 'sigue guardando')).toBeVisible()

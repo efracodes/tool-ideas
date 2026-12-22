@@ -1,7 +1,7 @@
 /** Applied in order, once each. Never edit one that was released: add another. */
 export const migrations = [
   `create table ideas (
-     id uuid primary key default uuidv7(),
+     id uuid primary key,
      title text not null,
      notes text not null default '',
      status text not null default 'new'

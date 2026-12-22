@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { addIdea, countExisting, deleteIdea, importIdeas, listIdeas, migrate, restoreIdea, updateIdea } from '../src/db/repo'
 import type { Idea } from '../src/ideas'
 
+const ID = '0193f000-0000-7000-8000-000000000001'
 let db: PGlite
 beforeAll(async () => {
   db = await PGlite.create()
@@ -12,7 +13,7 @@ beforeEach(() => db.exec('delete from ideas'))
 afterAll(() => db.close())
 
 const idea = (over: Partial<Idea> = {}): Idea => ({
-  id: '0193f000-0000-7000-8000-000000000001',
+  id: ID,
   title: 'Riego',
   notes: '',
   status: 'new',
@@ -22,21 +23,28 @@ const idea = (over: Partial<Idea> = {}): Idea => ({
 })
 
 test('migrating twice keeps the ideas', async () => {
-  await addIdea(db, 'Riego')
+  await addIdea(db, ID, 'Riego')
   await migrate(db)
   expect(await listIdeas(db)).toHaveLength(1)
 })
 
-test('a new idea has a trimmed title, no notes, status new and a UUIDv7', async () => {
-  const added = await addIdea(db, '  Riego de plantas ')
-  expect(added).toMatchObject({ title: 'Riego de plantas', notes: '', status: 'new' })
-  expect(added.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
-  expect(added.createdAt).toBeInstanceOf(Date)
+test('a new idea has a trimmed title, no notes and status new', async () => {
+  await addIdea(db, ID, '  Riego de plantas ')
+  const [added] = await listIdeas(db)
+  expect(added).toMatchObject({ id: ID, title: 'Riego de plantas', notes: '', status: 'new' })
+  expect(added!.createdAt).toBeInstanceOf(Date)
+})
+
+test('adding the same idea twice keeps one, so it is safe to repeat', async () => {
+  await addIdea(db, ID, 'Riego')
+  await addIdea(db, ID, 'Riego')
+  expect(await listIdeas(db)).toHaveLength(1)
 })
 
 test('lists the most recent ideas first', async () => {
-  for (const title of ['uno', 'dos', 'tres']) await addIdea(db, title)
-  expect((await listIdeas(db)).map((i) => i.title)).toEqual(['tres', 'dos', 'uno'])
+  const at = (n: number) => idea({ id: ID.slice(0, -1) + n, title: `${n}`, createdAt: new Date(n * 1000) })
+  await importIdeas(db, [at(2), at(3), at(1)])
+  expect((await listIdeas(db)).map((i) => i.title)).toEqual(['3', '2', '1'])
 })
 
 test('updating one field keeps the others and moves updatedAt', async () => {
@@ -48,8 +56,8 @@ test('updating one field keeps the others and moves updatedAt', async () => {
 })
 
 test('rejects an unknown status', async () => {
-  const added = await addIdea(db, 'Riego')
-  await expect(updateIdea(db, added.id, { status: 'otro' as never })).rejects.toThrow()
+  await addIdea(db, ID, 'Riego')
+  await expect(updateIdea(db, ID, { status: 'otro' as never })).rejects.toThrow()
 })
 
 test('a deleted idea can be restored exactly as it was', async () => {

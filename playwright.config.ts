@@ -7,8 +7,8 @@ export default defineConfig({
   fullyParallel: true,
   // Each test starts its own Postgres, which takes seconds when several share the CPU.
   workers: 2,
-  timeout: 60_000,
-  expect: { timeout: 15_000 },
+  timeout: 120_000,
+  expect: { timeout: 30_000 },
   forbidOnly: !!process.env.CI,
   use: { baseURL, locale: 'es', timezoneId: 'UTC' },
   projects: [

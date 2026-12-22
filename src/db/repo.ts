@@ -6,7 +6,7 @@ type Db = Pick<PGliteInterface, 'query' | 'exec' | 'transaction'>
 
 const COLUMNS = `id, title, notes, status, created_at as "createdAt", updated_at as "updatedAt"`
 
-export const LIST_IDEAS = `select ${COLUMNS} from ideas order by created_at desc, id desc`
+const LIST_IDEAS = `select ${COLUMNS} from ideas order by created_at desc, id desc`
 
 export async function migrate(db: Db): Promise<void> {
   await db.transaction(async (tx) => {
@@ -27,9 +27,8 @@ export async function listIdeas(db: Db): Promise<Idea[]> {
   return (await db.query<Idea>(LIST_IDEAS)).rows
 }
 
-export async function addIdea(db: Db, title: string): Promise<Idea> {
-  const { rows } = await db.query<Idea>(`insert into ideas (title) values ($1) returning ${COLUMNS}`, [title.trim()])
-  return rows[0]!
+export async function addIdea(db: Db, id: string, title: string): Promise<void> {
+  await db.query('insert into ideas (id, title) values ($1, $2) on conflict (id) do nothing', [id, title.trim()])
 }
 
 export type IdeaPatch = Partial<Pick<Idea, 'title' | 'notes' | 'status'>>

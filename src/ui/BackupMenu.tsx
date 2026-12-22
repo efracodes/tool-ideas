@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { BackupError, createBackup, parseBackup } from '../backup'
-import type { Database } from '../db/client'
-import { countExisting, importIdeas, listIdeas } from '../db/repo'
+import type { Store } from '../db/store'
 import type { Idea } from '../ideas'
 import { count } from './labels'
 
 interface Props {
-  db: Database
+  store: Store
   onMessage(text: string): void
   onError(error: unknown): void
 }
 
-export function BackupMenu({ db, onMessage, onError }: Props) {
+export function BackupMenu({ store, onMessage, onError }: Props) {
   const [open, setOpen] = useState(false)
   const [incoming, setIncoming] = useState<{ ideas: Idea[]; existing: number } | null>(null)
   const container = useRef<HTMLDivElement>(null)
@@ -38,9 +37,9 @@ export function BackupMenu({ db, onMessage, onError }: Props) {
     if (incoming) dialog.current?.showModal()
   }, [incoming])
 
-  async function exportFile() {
+  function exportFile() {
     const now = new Date()
-    const url = URL.createObjectURL(new Blob([createBackup(await listIdeas(db), now)], { type: 'application/json' }))
+    const url = URL.createObjectURL(new Blob([createBackup(store.getSnapshot() ?? [], now)], { type: 'application/json' }))
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
     Object.assign(document.createElement('a'), { href: url, download: `ideas-${day}.json` }).click()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
@@ -50,7 +49,7 @@ export function BackupMenu({ db, onMessage, onError }: Props) {
     try {
       const ideas = parseBackup(await file.text())
       if (!ideas.length) return onMessage('El respaldo no tiene ideas.')
-      setIncoming({ ideas, existing: await countExisting(db, ideas) })
+      setIncoming({ ideas, existing: await store.countExisting(ideas) })
     } catch (error) {
       if (error instanceof BackupError) onMessage(error.message)
       else onError(error)
@@ -60,7 +59,7 @@ export function BackupMenu({ db, onMessage, onError }: Props) {
   async function confirmImport() {
     const { ideas } = incoming!
     dialog.current?.close()
-    const { added, updated } = await importIdeas(db, ideas)
+    const { added, updated } = await store.import(ideas)
     onMessage(
       added || updated
         ? `${count(added, 'idea agregada', 'ideas agregadas')} y ${count(updated, 'actualizada', 'actualizadas')}`
@@ -75,7 +74,7 @@ export function BackupMenu({ db, onMessage, onError }: Props) {
       <button className="icon" aria-label="Más opciones" aria-expanded={open} onClick={() => setOpen(!open)}>⋯</button>
       {open && (
         <div className="menu" onClick={() => setOpen(false)}>
-          <button onClick={() => exportFile().catch(onError)}>Exportar respaldo</button>
+          <button onClick={exportFile}>Exportar respaldo</button>
           <button onClick={() => fileInput.current?.click()}>Importar respaldo</button>
         </div>
       )}
