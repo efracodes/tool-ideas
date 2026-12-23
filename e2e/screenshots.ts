@@ -23,6 +23,7 @@ test('README images', async ({ page }) => {
     await expect(page.getByRole('listitem').first()).toContainText(notes.slice(0, 7))
   }
   await page.getByRole('heading', { level: 1 }).click() // takes the focus off the field
+  await page.mouse.move(0, 0)
   const shot = (name: string) => page.screenshot({ path: `docs/screenshots/${name}.png` })
   await page.emulateMedia({ colorScheme: 'light' })
   await shot('light')
