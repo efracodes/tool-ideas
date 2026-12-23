@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createSaver } from '../src/saver'
+import { createSaver } from '../../src/base/saver'
 
 test('saves the first change at once and merges the ones made meanwhile', async () => {
   const saved: object[] = []

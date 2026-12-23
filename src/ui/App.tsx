@@ -1,15 +1,12 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useCallback, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { exportIdeas, prepareImport } from '../backup'
+import { BackupMenu } from '../base/BackupMenu'
+import { Credit, Header } from '../base/Brand'
+import { useToast } from '../base/Toast'
 import type { Store } from '../db/store'
 import { filterIdeas, type Idea, type StatusFilter } from '../ideas'
-import { BackupMenu } from './BackupMenu'
-import { Credit, Mask } from './Brand'
 import { IdeaDetail } from './IdeaDetail'
 import { Filters, IdeaList } from './IdeaList'
-
-interface Toast {
-  text: string
-  undo?: () => void
-}
 
 export function App({ store }: { store: Store }) {
   const [draft, setDraft] = useState('')
@@ -17,13 +14,7 @@ export function App({ store }: { store: Store }) {
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [isDetailOpen, setDetailOpen] = useState(false) // only matters on narrow screens
-  const [toast, setToast] = useState<Toast | null>(null)
-
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 6000)
-    return () => clearTimeout(timer)
-  }, [toast])
+  const [toast, setToast] = useToast()
 
   const showError = useCallback((error: unknown) => {
     console.error(error)
@@ -67,10 +58,10 @@ export function App({ store }: { store: Store }) {
     <>
       <div className={isDetailOpen && selected ? 'app open' : 'app'}>
         <section className="list" aria-label="Lista de ideas">
-          <header>
-            <div className="brand"><Mask /><h1>Ideas</h1></div>
-            <BackupMenu store={store} onMessage={(text) => setToast({ text })} onError={showError} />
-          </header>
+          <Header>
+            <BackupMenu onExport={(now) => exportIdeas(ideas, now)} onImport={(text) => prepareImport(store, text)}
+              onMessage={(text) => setToast({ text })} onError={showError} />
+          </Header>
           <form className="new" onSubmit={add}>
             <input aria-label="Nueva idea" placeholder="Escribe una idea" autoComplete="off"
               value={draft} onChange={(e) => setDraft(e.target.value)} />
@@ -97,16 +88,8 @@ export function App({ store }: { store: Store }) {
           )}
         </section>
       </div>
-      <Credit repo="https://github.com/efracodes/tool-ideas" />
-      <div className="toast" role="status" hidden={!toast}>
-        {toast && <span>{toast.text}</span>}
-        {toast?.undo && (
-          <button onClick={() => {
-            toast.undo!()
-            setToast(null)
-          }}>Deshacer</button>
-        )}
-      </div>
+      <Credit />
+      {toast}
     </>
   )
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
+import { createSaver } from '../base/saver'
 import type { IdeaPatch } from '../db/repo'
 import { STATUSES, type Idea } from '../ideas'
-import { createSaver } from '../saver'
 import { StatusTag, statusColor } from './StatusTag'
 
 interface Props {

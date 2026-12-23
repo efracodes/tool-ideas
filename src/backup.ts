@@ -1,36 +1,17 @@
+import { BackupError, createBackup, isRecord, isUuid, newestById, openBackup, parseDate } from './base/backup'
+import type { Import } from './base/BackupMenu'
+import { count } from './base/text'
+import type { Store } from './db/store'
 import { STATUSES, type Idea, type Status } from './ideas'
 
-const APP = 'tool-ideas'
 const VERSION = 1
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
-/** Its message is shown to the person as is. */
-export class BackupError extends Error {}
+export const exportIdeas = (ideas: Idea[], now: Date) => createBackup(VERSION, { ideas }, now)
 
-export function createBackup(ideas: Idea[], now: Date): string {
-  return JSON.stringify({ app: APP, version: VERSION, exportedAt: now, ideas }, null, 2)
-}
-
-export function parseBackup(text: string): Idea[] {
-  let file: unknown
-  try {
-    file = JSON.parse(text)
-  } catch {
-    throw new BackupError('El archivo no es un respaldo de Ideas.')
-  }
-  if (!isRecord(file) || file.app !== APP || !Array.isArray(file.ideas)) {
-    throw new BackupError('El archivo no es un respaldo de Ideas.')
-  }
-  if (file.version !== VERSION) {
-    throw new BackupError('Este respaldo es de una versión más nueva de Ideas. Actualiza la app y vuelve a intentarlo.')
-  }
-
-  const newest = new Map<string, Idea>()
-  for (const idea of file.ideas.map(parseIdea)) {
-    const seen = newest.get(idea.id)
-    if (!seen || idea.updatedAt > seen.updatedAt) newest.set(idea.id, idea)
-  }
-  return [...newest.values()]
+export function parseIdeas(text: string): Idea[] {
+  const { ideas } = openBackup(text, VERSION)
+  if (!Array.isArray(ideas)) throw new BackupError('El respaldo está dañado: no tiene la lista de ideas.')
+  return newestById(ideas.map(parseIdea))
 }
 
 function parseIdea(value: unknown, index: number): Idea {
@@ -39,8 +20,7 @@ function parseIdea(value: unknown, index: number): Idea {
     const createdAt = parseDate(value.createdAt)
     const updatedAt = parseDate(value.updatedAt)
     if (
-      typeof id === 'string' && UUID.test(id) &&
-      typeof title === 'string' && typeof notes === 'string' &&
+      isUuid(id) && typeof title === 'string' && typeof notes === 'string' &&
       STATUSES.includes(status as Status) && createdAt && updatedAt
     ) {
       return { id: id.toLowerCase(), title, notes, status: status as Status, createdAt, updatedAt }
@@ -49,11 +29,21 @@ function parseIdea(value: unknown, index: number): Idea {
   throw new BackupError(`El respaldo está dañado: no se pudo leer la idea ${index + 1}. No se importó nada.`)
 }
 
-function parseDate(value: unknown): Date | null {
-  const date = typeof value === 'string' ? new Date(value) : null
-  return date && !Number.isNaN(date.getTime()) ? date : null
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
+export async function prepareImport(store: Store, text: string): Promise<Import> {
+  const ideas = parseIdeas(text)
+  if (!ideas.length) throw new BackupError('El respaldo no tiene ideas.')
+  const existing = await store.countExisting(ideas)
+  const total = count(ideas.length, 'idea', 'ideas')
+  return {
+    question:
+      `El archivo tiene ${total}: ${count(ideas.length - existing, 'nueva', 'nuevas')} y ${existing} que ya ` +
+      `${existing === 1 ? 'existe' : 'existen'}. De las repetidas se conserva la versión más reciente. No se borra nada.`,
+    action: `Importar ${total}`,
+    async run() {
+      const { added, updated } = await store.import(ideas)
+      return added || updated
+        ? `${count(added, 'idea agregada', 'ideas agregadas')} y ${count(updated, 'actualizada', 'actualizadas')}`
+        : 'Ya tenías todo lo que hay en el respaldo'
+    },
+  }
 }

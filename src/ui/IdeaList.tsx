@@ -1,5 +1,5 @@
+import { Mask } from '../base/Brand'
 import { STATUSES, type Idea, type StatusFilter } from '../ideas'
-import { Mask } from './Brand'
 import { FILTER_LABEL } from './labels'
 import { StatusTag } from './StatusTag'
 

@@ -1,11 +1,4 @@
-import { PGlite } from '@electric-sql/pglite'
-import { worker } from '@electric-sql/pglite/worker'
-import { migrate } from './repo'
+import { serveDatabase } from '../base/serve-database'
+import { migrations } from './migrations'
 
-worker({
-  async init() {
-    const db = await PGlite.create('idb://tool-ideas')
-    await migrate(db)
-    return db
-  },
-})
+serveDatabase(migrations)

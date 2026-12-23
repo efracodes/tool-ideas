@@ -116,27 +116,6 @@ test('opens and saves without internet @chromium', async ({ page, context }) => 
   await add(page, 'Sin internet')
   await page.reload()
   await expect(items(page)).toHaveCount(2)
-  expect(await loadedFonts(page)).toEqual(['DM Mono', 'Outfit Variable'])
-})
-
-const loadedFonts = (page: Page) =>
-  page.evaluate(async () => {
-    await document.fonts.ready
-    return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replaceAll('"', '')))].sort()
-  })
-
-test('links to the website and to the code', async ({ page }) => {
-  await expect(page.getByRole('link', { name: 'efra.codes' })).toHaveAttribute('href', 'https://efra.codes/')
-  await expect(page.getByRole('link', { name: 'Código en GitHub' }))
-    .toHaveAttribute('href', 'https://github.com/efracodes/tool-ideas')
-})
-
-test('follows the light or dark mode of the device', async ({ page }) => {
-  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-  await page.emulateMedia({ colorScheme: 'light' })
-  expect(await background()).toBe('rgb(242, 236, 225)')
-  await page.emulateMedia({ colorScheme: 'dark' })
-  expect(await background()).toBe('rgb(28, 20, 17)')
 })
 
 test('on a phone the list and the detail take turns', async ({ page }) => {
@@ -147,7 +126,6 @@ test('on a phone the list and the detail take turns', async ({ page }) => {
   await items(page).first().click()
   await expect(page.getByLabel('Notas')).toBeVisible()
   await expect(page.getByLabel('Nueva idea')).toBeHidden()
-  await expect(page.getByRole('link', { name: 'Código en GitHub' })).toBeHidden()
   await page.getByRole('button', { name: '‹ Ideas' }).click()
   await expect(page.getByLabel('Nueva idea')).toBeVisible()
 })

@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
+import { TOOL } from './src/tool'
 
-const baseURL = 'http://localhost:4173/tool-ideas/'
+const baseURL = `http://localhost:4173${TOOL.base}`
+const isCI = !!process.env.CI
+// Locally it uses the Chrome already installed; CI downloads both engines.
+const chrome = { ...devices['Desktop Chrome'], channel: isCI ? undefined : 'chrome' }
 
 export default defineConfig({
   testDir: 'e2e',
@@ -9,12 +13,13 @@ export default defineConfig({
   workers: 2,
   timeout: 120_000,
   expect: { timeout: 30_000 },
-  forbidOnly: !!process.env.CI,
+  forbidOnly: isCI,
   use: { baseURL, locale: 'es', timezoneId: 'UTC' },
-  projects: [
-    // Locally it uses the Chrome already installed; CI downloads both engines.
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: process.env.CI ? undefined : 'chrome' } },
-    ...(process.env.CI ? [{ name: 'webkit', use: devices['Desktop Safari'], grepInvert: /@chromium/ }] : []),
-  ],
+  projects: process.env.SCREENSHOTS
+    ? [{ name: 'screenshots', testMatch: 'screenshots.ts', use: { ...chrome, viewport: { width: 1280, height: 760 } } }]
+    : [
+        { name: 'chromium', use: chrome },
+        ...(isCI ? [{ name: 'webkit', use: devices['Desktop Safari'], grepInvert: /@chromium/ }] : []),
+      ],
   webServer: { command: 'npm run preview -- --port 4173 --strictPort', url: baseURL, reuseExistingServer: false },
 })

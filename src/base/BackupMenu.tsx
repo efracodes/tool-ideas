@@ -1,18 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import { BackupError, createBackup, parseBackup } from '../backup'
-import type { Store } from '../db/store'
-import type { Idea } from '../ideas'
-import { count } from './labels'
+import { TOOL } from '../tool'
+import { BackupError } from './backup'
+
+/** What an import will do, shown to the person before doing it. */
+export interface Import {
+  question: string
+  action: string
+  /** Returns the message to show when it finishes. */
+  run(): Promise<string>
+}
 
 interface Props {
-  store: Store
+  /** The content of the backup file. */
+  onExport(now: Date): string
+  /** Throws BackupError if the file cannot be used. */
+  onImport(text: string): Promise<Import>
   onMessage(text: string): void
   onError(error: unknown): void
 }
 
-export function BackupMenu({ store, onMessage, onError }: Props) {
+/** Data lives only in this browser, so every tool needs a way to take it out. */
+export function BackupMenu({ onExport, onImport, onMessage, onError }: Props) {
   const [open, setOpen] = useState(false)
-  const [incoming, setIncoming] = useState<{ ideas: Idea[]; existing: number } | null>(null)
+  const [incoming, setIncoming] = useState<Import | null>(null)
   const container = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -39,17 +49,15 @@ export function BackupMenu({ store, onMessage, onError }: Props) {
 
   function exportFile() {
     const now = new Date()
-    const url = URL.createObjectURL(new Blob([createBackup(store.getSnapshot() ?? [], now)], { type: 'application/json' }))
+    const url = URL.createObjectURL(new Blob([onExport(now)], { type: 'application/json' }))
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
-    Object.assign(document.createElement('a'), { href: url, download: `ideas-${day}.json` }).click()
+    Object.assign(document.createElement('a'), { href: url, download: `${TOOL.id.replace(/^tool-/, '')}-${day}.json` }).click()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
 
   async function readFile(file: File) {
     try {
-      const ideas = parseBackup(await file.text())
-      if (!ideas.length) return onMessage('El respaldo no tiene ideas.')
-      setIncoming({ ideas, existing: await store.countExisting(ideas) })
+      setIncoming(await onImport(await file.text()))
     } catch (error) {
       if (error instanceof BackupError) onMessage(error.message)
       else onError(error)
@@ -57,18 +65,11 @@ export function BackupMenu({ store, onMessage, onError }: Props) {
   }
 
   async function confirmImport() {
-    const { ideas } = incoming!
+    const { run } = incoming!
     dialog.current?.close()
-    const { added, updated } = await store.import(ideas)
-    onMessage(
-      added || updated
-        ? `${count(added, 'idea agregada', 'ideas agregadas')} y ${count(updated, 'actualizada', 'actualizadas')}`
-        : 'Ya tenías todo lo que hay en el respaldo',
-    )
+    onMessage(await run())
   }
 
-  const total = incoming?.ideas.length ?? 0
-  const existing = incoming?.existing ?? 0
   return (
     <div ref={container}>
       <button className="icon" aria-label="Más opciones" aria-expanded={open} onClick={() => setOpen(!open)}>⋯</button>
@@ -86,16 +87,10 @@ export function BackupMenu({ store, onMessage, onError }: Props) {
         }} />
       <dialog ref={dialog} aria-labelledby="import-title" onClose={() => setIncoming(null)}>
         <h2 id="import-title">Importar respaldo</h2>
-        <p>
-          El archivo tiene {count(total, 'idea', 'ideas')}: {count(total - existing, 'nueva', 'nuevas')} y{' '}
-          {existing} que ya {existing === 1 ? 'existe' : 'existen'}. De las repetidas se conserva la versión más
-          reciente. No se borra nada.
-        </p>
+        <p>{incoming?.question}</p>
         <div>
           <button onClick={() => dialog.current?.close()}>Cancelar</button>
-          <button className="primary" onClick={() => confirmImport().catch(onError)}>
-            Importar {count(total, 'idea', 'ideas')}
-          </button>
+          <button className="primary" onClick={() => confirmImport().catch(onError)}>{incoming?.action}</button>
         </div>
       </dialog>
     </div>

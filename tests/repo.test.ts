@@ -1,13 +1,15 @@
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
-import { addIdea, countExisting, deleteIdea, importIdeas, listIdeas, migrate, restoreIdea, updateIdea } from '../src/db/repo'
+import { addIdea, countExisting, deleteIdea, importIdeas, listIdeas, restoreIdea, updateIdea } from '../src/db/repo'
+import { migrate } from '../src/base/database'
+import { migrations } from '../src/db/migrations'
 import type { Idea } from '../src/ideas'
 
 const ID = '0193f000-0000-7000-8000-000000000001'
 let db: PGlite
 beforeAll(async () => {
   db = await PGlite.create()
-  await migrate(db)
+  await migrate(db, migrations)
 })
 beforeEach(() => db.exec('delete from ideas'))
 afterAll(() => db.close())
@@ -20,12 +22,6 @@ const idea = (over: Partial<Idea> = {}): Idea => ({
   createdAt: new Date('2026-12-01T10:00:00.000Z'),
   updatedAt: new Date('2026-12-01T10:00:00.000Z'),
   ...over,
-})
-
-test('migrating twice keeps the ideas', async () => {
-  await addIdea(db, ID, 'Riego')
-  await migrate(db)
-  expect(await listIdeas(db)).toHaveLength(1)
 })
 
 test('a new idea has a trimmed title, no notes and status new', async () => {

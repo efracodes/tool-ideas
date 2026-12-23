@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { uuidv7 } from '../src/uuid'
+import { uuidv7 } from '../../src/base/uuid'
 
 test('has the UUIDv7 format and starts with the time', () => {
   const id = uuidv7(0x0193f0001234)

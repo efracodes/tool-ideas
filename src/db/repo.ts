@@ -1,27 +1,9 @@
-import type { PGliteInterface } from '@electric-sql/pglite'
+import type { Db } from '../base/database'
 import type { Idea } from '../ideas'
-import { migrations } from './migrations'
-
-type Db = Pick<PGliteInterface, 'query' | 'exec' | 'transaction'>
 
 const COLUMNS = `id, title, notes, status, created_at as "createdAt", updated_at as "updatedAt"`
 
 const LIST_IDEAS = `select ${COLUMNS} from ideas order by created_at desc, id desc`
-
-export async function migrate(db: Db): Promise<void> {
-  await db.transaction(async (tx) => {
-    await tx.exec('create table if not exists schema_migrations (version int primary key)')
-    // Two tabs can start at once: the second waits here and then finds the work done.
-    await tx.exec('lock table schema_migrations in exclusive mode')
-    const { rows } = await tx.query<{ version: number }>(
-      'select coalesce(max(version), 0) as version from schema_migrations',
-    )
-    for (let version = rows[0]!.version + 1; version <= migrations.length; version++) {
-      await tx.exec(migrations[version - 1]!)
-      await tx.query('insert into schema_migrations values ($1)', [version])
-    }
-  })
-}
 
 export async function listIdeas(db: Db): Promise<Idea[]> {
   return (await db.query<Idea>(LIST_IDEAS)).rows
