@@ -25,4 +25,6 @@ Cada push a `main` se prueba en Chromium y WebKit, y se publica si todo pasa. El
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). Las letras Outfit y DM Mono usan la [SIL Open Font License](https://openfontlicense.org).
+
+Hecho por [efra.codes](https://efra.codes/).

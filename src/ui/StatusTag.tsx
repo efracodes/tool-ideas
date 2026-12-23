@@ -5,5 +5,5 @@ import { STATUS_LABEL } from './labels'
 export const statusColor = (status: Status) => ({ '--c': `var(--${status})` }) as CSSProperties
 
 export function StatusTag({ status }: { status: Status }) {
-  return <span className="st" style={statusColor(status)}>{STATUS_LABEL[status]}</span>
+  return <span className="st" data-status={status} style={statusColor(status)}>{STATUS_LABEL[status]}</span>
 }

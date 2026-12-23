@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { openDatabase } from './db/client'
 import { createStore } from './db/store'
 import { App } from './ui/App'
+import '@fontsource-variable/outfit'
+import '@fontsource/dm-mono/400.css'
 import './ui/styles.css'
 
 const root = createRoot(document.getElementById('root')!)

@@ -1,4 +1,5 @@
 import { STATUSES, type Idea, type StatusFilter } from '../ideas'
+import { Mask } from './Brand'
 import { FILTER_LABEL } from './labels'
 import { StatusTag } from './StatusTag'
 
@@ -43,6 +44,7 @@ export function IdeaList({ ideas, selectedId, isFiltered, onSelect }: ListProps)
   if (!ideas.length) {
     return (
       <div className="empty">
+        {!isFiltered && <Mask />}
         <b>{isFiltered ? 'No hay resultados' : 'Anota tu primera idea'}</b>
         {isFiltered ? 'Prueba con otra búsqueda o estado.' : 'Basta con una línea. Las notas pueden esperar.'}
       </div>

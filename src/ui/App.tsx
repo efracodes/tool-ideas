@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent 
 import type { Store } from '../db/store'
 import { filterIdeas, type Idea, type StatusFilter } from '../ideas'
 import { BackupMenu } from './BackupMenu'
+import { Credit, Mask } from './Brand'
 import { IdeaDetail } from './IdeaDetail'
 import { Filters, IdeaList } from './IdeaList'
 
@@ -67,7 +68,7 @@ export function App({ store }: { store: Store }) {
       <div className={isDetailOpen && selected ? 'app open' : 'app'}>
         <section className="list" aria-label="Lista de ideas">
           <header>
-            <h1>Ideas</h1>
+            <div className="brand"><Mask /><h1>Ideas</h1></div>
             <BackupMenu store={store} onMessage={(text) => setToast({ text })} onError={showError} />
           </header>
           <form className="new" onSubmit={add}>
@@ -96,6 +97,7 @@ export function App({ store }: { store: Store }) {
           )}
         </section>
       </div>
+      <Credit repo="https://github.com/efracodes/tool-ideas" />
       <div className="toast" role="status" hidden={!toast}>
         {toast && <span>{toast.text}</span>}
         {toast?.undo && (

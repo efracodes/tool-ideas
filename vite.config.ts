@@ -17,8 +17,8 @@ export default defineConfig({
         description: 'Registro de ideas para tools personales',
         lang: 'es',
         display: 'standalone',
-        background_color: '#eef2f0',
-        theme_color: '#0b6b50',
+        background_color: '#1c1411',
+        theme_color: '#1c1411',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -26,8 +26,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // The database engine has to be cached too, or the app cannot open offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,data}'],
+        // The database engine and the fonts have to be cached too, or the app cannot open offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,data}'],
         maximumFileSizeToCacheInBytes: 25 * 1024 * 1024,
       },
     }),
